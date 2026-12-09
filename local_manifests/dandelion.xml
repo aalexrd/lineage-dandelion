@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="redmi-mt6765" fetch="https://github.com/Redmi-MT6765" />
+  <remote name="pe" fetch="https://github.com/PixelExperience" />
+  <project name="android_device_xiaomi_dandelion" path="device/xiaomi/dandelion" remote="redmi-mt6765" revision="lineage-18.1" />
+  <project name="vendor_xiaomi_dandelion" path="vendor/xiaomi/dandelion" remote="redmi-mt6765" revision="lineage-18.1" />
+  <project name="device_mediatek_sepolicy_vndr" path="device/mediatek/sepolicy_vndr" remote="pe" revision="eleven" />
+</manifest>
