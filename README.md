@@ -27,8 +27,19 @@ The jars come from the official Redmi 10A Global MIUI V12.5.16.0.RCZMIXM recover
 md5 e004d17bcd31d56b32b9e3c55f2f35d8).
 
 ## Flashing notes
-The zip has no vendor image, so the phone must already run the stock MIUI 12.5 (Android 11)
-firmware. Bootloader must be unlocked. Back up your partitions first.
+The LineageOS zip is system-only ("keep original vendor partition"): it rewrites `system` and `product`
+inside `super` and leaves `vendor` alone, so the phone needs the stock MIUI 12.5 (Android 11) vendor.
+Bootloader must be unlocked. Back up your partitions first.
+
+If the phone is not already on stock MIUI 12.5, flash the stock vendor first. It is built from the official
+MIUI V12.5.16.0.RCZMIXM zip (the raw `vendor.new.dat.br` converted to an ext4 image; not stored here, see
+`scripts/make-vendor-img.sh`):
+
+    adb reboot fastboot            # fastbootd (dynamic partitions)
+    fastboot flash vendor vendor-miui-V12.5.16.0.RCZMIXM.img
+    # then in Lineage recovery: Apply update > ADB sideload > the LineageOS zip
+
+Untested on hardware.
 
 ## Status
 Builds successfully (lineage-18.1 UNOFFICIAL). **Not booted on a device yet**; expect to debug.
