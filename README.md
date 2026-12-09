@@ -11,14 +11,24 @@ device tree, and the vendor blobs come from the vendor tree.
 | MTK sepolicy | PixelExperience/device_mediatek_sepolicy_vndr (eleven) |
 
 ## Build
-```
-mkdir src && cd src
-repo init -u https://github.com/LineageOS/android.git -b lineage-18.1 --depth=1
-mkdir -p .repo/local_manifests && cp ../local_manifests/dandelion.xml .repo/local_manifests/
-repo sync -c -j4 --no-tags --no-clone-bundle
-../build.sh
-```
-Needs the AOSP build packages, 16 GB RAM or swap, and about 150 GB of disk.
+Prereqs: AOSP build packages, git-lfs (needed for the prebuilt WebView), 16 GB RAM or swap, ~150 GB disk.
+
+    mkdir src && cd src
+    repo init -u https://github.com/LineageOS/android.git -b lineage-18.1 --depth=1 --git-lfs
+    mkdir -p .repo/local_manifests && cp ../local_manifests/dandelion.xml .repo/local_manifests/
+    repo sync -c -j4 --no-tags --no-clone-bundle
+    # apply patches/ (device tree: empty lineage.dependencies, vendor: dex_import for the MTK jars)
+    # extract the proprietary MTK IMS jars from the official stock ROM (not stored here):
+    ../scripts/extract-mtk-jars.sh miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_*.zip vendor/xiaomi/dandelion
+    ../build.sh
+
+The jars come from the official Redmi 10A Global MIUI V12.5.16.0.RCZMIXM recovery zip
+(https://cdnorg.d.miui.com/V12.5.16.0.RCZMIXM/miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_e004d17bcd_11.0.zip,
+md5 e004d17bcd31d56b32b9e3c55f2f35d8).
+
+## Flashing notes
+The zip has no vendor image, so the phone must already run the stock MIUI 12.5 (Android 11)
+firmware. Bootloader must be unlocked. Back up your partitions first.
 
 ## Status
-Work in progress; not yet booted on a device. Flash at your own risk and keep a stock backup.
+Builds successfully (lineage-18.1 UNOFFICIAL). **Not booted on a device yet**; expect to debug.

@@ -1,0 +1,18 @@
+diff --git a/lineage.dependencies b/lineage.dependencies
+index 6462fc3..fe51488 100644
+--- a/lineage.dependencies
++++ b/lineage.dependencies
+@@ -1,12 +1 @@
+-[
+- {
+-   "repository"  : "android_vendor_xiaomi_dandelion",
+-   "target_path" : "vendor/xiaomi/dandelion"
+- },
+- {
+-   "remote"	 : "github",
+-   "repository"  : "PixelExperience/device_mediatek_sepolicy_vndr",
+-   "target_path" : "device/mediatek/sepolicy_vndr",
+-   "revision:	 : "eleven"
+- }
+-]
++[]
