@@ -1,0 +1,14 @@
+#
+# Copyright (C) 2026 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Recovery USB on MT6765: the official vendor configures the gadget through
+# configfs (vendor/etc/init/hw/init.mt6765.usb.rc), which recovery does not
+# mount, so enable configfs here. FunctionFS needs aio_compat on this 4.9
+# kernel. init picks the UDC from /sys/class/udc (sys.usb.controller) itself.
+#
+
+on init
+    setprop sys.usb.ffs.aio_compat 1
+    setprop sys.usb.configfs 1

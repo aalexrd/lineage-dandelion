@@ -1,0 +1,8 @@
+# Proprietary files for Xiaomi Redmi 10A (dandelion)
+# Source: official MIUI V12.5.16.0.RCZMIXM (Redmi 10A Global, Android 11)
+#   https://cdnorg.d.miui.com/V12.5.16.0.RCZMIXM/miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_e004d17bcd_11.0.zip
+#
+# This is a system-only port: the official vendor partition stays on the
+# device untouched, so all vendor HALs/firmware come from it directly.
+# Only system-side pieces that the official vendor needs go here; the
+# list grows during bring-up as each subsystem is enabled.
