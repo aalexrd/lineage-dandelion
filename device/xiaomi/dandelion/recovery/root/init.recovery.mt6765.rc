@@ -12,3 +12,15 @@
 on init
     setprop sys.usb.ffs.aio_compat 1
     setprop sys.usb.configfs 1
+
+# The panel resumes after minui sets the brightness, so the backlight stays
+# dark even though the driver reports it on. Re-apply it once recovery has
+# drawn its first frame.
+service recovery_backlight /system/bin/sh /system/bin/recovery_backlight.sh
+    user root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:init.svc.recovery=running
+    start recovery_backlight

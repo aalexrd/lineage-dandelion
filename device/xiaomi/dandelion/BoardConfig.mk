@@ -58,6 +58,13 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # SELinux permissive until the first boot is debugged.
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# The MIUI 4.19 kernel panics when Android 11's lmkd/cgroup setup uses PSI and
+# memcg kernel-memory accounting, which MIUI itself never enables.
+# (Same options as used by other ports for this SoC family.)
+BOARD_KERNEL_CMDLINE += cgroup_disable=pressure
+BOARD_KERNEL_CMDLINE += cgroup.memory=nokmem,nosocket
+# Don't rate-limit init's /dev/kmsg logging (bring-up)
+BOARD_KERNEL_CMDLINE += printk.devkmsg=on
 
 # Partitions (sizes from the device / official firmware)
 BOARD_FLASH_BLOCK_SIZE := 131072

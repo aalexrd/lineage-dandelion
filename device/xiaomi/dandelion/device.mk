@@ -9,6 +9,11 @@ LOCAL_PATH := device/xiaomi/dandelion
 # Launch API level (official vendor: ro.product.first_api_level=29)
 PRODUCT_SHIPPING_API_LEVEL := 29
 
+# APEX: the official MIUI vendor sets ro.apex.updatable=true, so apexd only
+# activates real .apex packages. Flattened APEXes would leave /apex empty and
+# early-init (boringssl_self_test32 -> /system/bin/linker) reboots the device.
+$(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
+
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := false
@@ -27,7 +32,8 @@ PRODUCT_COPY_FILES += \
 # Recovery: USB gadget over configfs (the vendor's USB init is not mounted there)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6765.rc \
-    $(LOCAL_PATH)/recovery/root/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6762.rc
+    $(LOCAL_PATH)/recovery/root/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6762.rc \
+    $(LOCAL_PATH)/recovery/root/recovery_backlight.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/recovery_backlight.sh
 
 # Screen: 720x1600
 TARGET_SCREEN_HEIGHT := 1600
