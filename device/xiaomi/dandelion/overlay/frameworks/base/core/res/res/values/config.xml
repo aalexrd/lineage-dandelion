@@ -4,11 +4,15 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <!-- Official MIUI 12.5 backlight range (/sys/class/leds/lcd-backlight/max_brightness = 2047) -->
-    <integer name="config_screenBrightnessSettingMinimum">10</integer>
-    <integer name="config_screenBrightnessSettingDefault">400</integer>
-    <integer name="config_screenBrightnessSettingMaximum">2047</integer>
-    <integer name="config_screenBrightnessDoze">17</integer>
+    <!-- Brightness, on Android's 0-255 scale. The official MediaTek lights HAL
+         (android.hardware.lights-service.mediatek) expands it to 12 bits
+         (panel = b * 16 + b / 16), but the panel's max_brightness is 2047, so
+         b = 128 is already full brightness. Limit the range to 1-128 so the
+         whole slider maps onto the panel's 16-2047. -->
+    <integer name="config_screenBrightnessSettingMinimum">1</integer>
+    <integer name="config_screenBrightnessSettingDefault">51</integer>
+    <integer name="config_screenBrightnessSettingMaximum">128</integer>
+    <integer name="config_screenBrightnessDoze">4</integer>
     <!-- Device has no physical navigation keys -->
     <bool name="config_showNavigationBar">true</bool>
 </resources>

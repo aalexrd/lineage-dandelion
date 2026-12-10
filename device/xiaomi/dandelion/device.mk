@@ -35,6 +35,12 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6762.rc \
     $(LOCAL_PATH)/recovery/root/recovery_backlight.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/recovery_backlight.sh
 
+# Hardware features. The official vendor runs the fingerprint HAL
+# (biometrics.fingerprint@2.1, FPC) but MIUI declares the feature from its
+# own system image, which this port replaces.
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.fingerprint.xml
+
 # Screen: 720x1600
 TARGET_SCREEN_HEIGHT := 1600
 TARGET_SCREEN_WIDTH := 720
