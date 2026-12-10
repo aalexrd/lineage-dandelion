@@ -14,6 +14,10 @@ PRODUCT_SHIPPING_API_LEVEL := 29
 # early-init (boringssl_self_test32 -> /system/bin/linker) reboots the device.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 
+# VNDK: the official vendor is built against Android 11's VNDK (v30), while
+# Android 12's own is v31. Ship the v30 snapshot APEX for the vendor.
+PRODUCT_EXTRA_VNDK_VERSIONS := 30
+
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := false
@@ -35,6 +39,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/init.recovery.mt6765.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6762.rc \
     $(LOCAL_PATH)/recovery/root/recovery_backlight.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/recovery_backlight.sh
 
+# Init
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/init/init.dandelion.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.dandelion.rc
+
 # Hardware features. The official vendor runs the fingerprint HAL
 # (biometrics.fingerprint@2.1, FPC) but MIUI declares the feature from its
 # own system image, which this port replaces.
@@ -50,10 +58,10 @@ PRODUCT_AAPT_PREF_CONFIG := xhdpi
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
-# Bring-up (temporary): ADB without authorization during early boot, so logs
-# can be read before the UI works. Remove once the device boots.
+# Bring-up (temporary): ADB on from early boot, so logs can be read before
+# the UI works. For ADB without authorization, build with
+# WITH_ADB_INSECURE=true (vendor/lineage/config/common.mk). Remove once stable.
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
-    ro.adb.secure=0 \
     persist.sys.usb.config=adb
 
 # Proprietary files

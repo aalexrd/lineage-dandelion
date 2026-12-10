@@ -1,0 +1,89 @@
+From 1337f580eba4ccf3a5fed99f02fd7fee6f514294 Mon Sep 17 00:00:00 2001
+From: Alvaro Rojas <alvaro.rojas.delgado@gmail.com>
+Date: Thu, 10 Dec 2026 10:46:52 -0600
+Subject: [PATCH] lights: Optionally pass the raw backlight level to the HAL
+
+Some vendor lights HALs (the MediaTek android.hardware.lights-service.mediatek
+shipped with Xiaomi dandelion) write the low bits of the backlight color
+straight to the panel instead of treating it as an 8-bit gray color. Add
+config_lightsRawBacklightMax: when set, the backlight color carries the
+level scaled to 0..max.
+
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I4845724e0e174ffe754117cc0773ee039ba91f60
+---
+ core/res/res/values/config.xml                      |  5 +++++
+ core/res/res/values/symbols.xml                     |  1 +
+ .../com/android/server/lights/LightsService.java    | 13 +++++++++++++
+ 3 files changed, 19 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 7e82ac24..b590ed25 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -1333,6 +1333,11 @@
+     <integer name="config_screenBrightnessDoze">1</integer>
+     <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.0</item>
+ 
++    <!-- If greater than 0, the backlight HAL expects the raw panel backlight level
++         (0 to this value) in the low bits of the light color, instead of an 8-bit
++         gray color. Set to the panel's max_brightness on such devices. -->
++    <integer name="config_lightsRawBacklightMax">0</integer>
++
+     <!-- Delay that allows some content to arrive at the display before switching
+          from DOZE to ON. -->
+     <integer name="config_wakeUpDelayDoze">0</integer>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index f14c9577..c966bcea 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -2048,6 +2048,7 @@
+   <java-symbol type="dimen" name="config_screenBrightnessSettingMaximumFloat" />
+   <java-symbol type="dimen" name="config_screenBrightnessSettingDefaultFloat" />
+   <java-symbol type="dimen" name="config_screenBrightnessDozeFloat" />
++  <java-symbol type="integer" name="config_lightsRawBacklightMax" />
+   <java-symbol type="dimen" name="config_screenBrightnessDimFloat" />
+   <java-symbol type="dimen" name="config_screenBrightnessMinimumDimAmountFloat" />
+   <java-symbol type="integer" name="config_screenBrightnessDark" />
+diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
+index fea6b29d..9595d87f 100644
+--- a/services/core/java/com/android/server/lights/LightsService.java
++++ b/services/core/java/com/android/server/lights/LightsService.java
+@@ -274,6 +274,10 @@ public class LightsService extends SystemService {
+ 
+         private LightImpl(Context context, HwLight hwLight) {
+             mHwLight = hwLight;
++            mRawBacklightMax = hwLight.type == LightsManager.LIGHT_ID_BACKLIGHT
++                    ? context.getResources().getInteger(
++                            com.android.internal.R.integer.config_lightsRawBacklightMax)
++                    : 0;
+         }
+ 
+         @Override
+@@ -295,6 +299,14 @@ public class LightsService extends SystemService {
+                     return;
+                 }
+                 int brightnessInt = BrightnessSynchronizer.brightnessFloatToInt(brightness);
++                if (mRawBacklightMax > 0) {
++                    // The HAL takes the raw backlight level in the low bits of the color.
++                    int level = brightnessInt == 0 ? 0
++                            : Math.max(1, Math.round(brightness * mRawBacklightMax));
++                    setLightLocked(0xff000000 | Math.min(level, mRawBacklightMax),
++                            LIGHT_FLASH_NONE, 0, 0, brightnessMode);
++                    return;
++                }
+                 int color = brightnessInt & 0x000000ff;
+                 color = 0xff000000 | (color << 16) | (color << 8) | color;
+                 setLightLocked(color, LIGHT_FLASH_NONE, 0, 0, brightnessMode);
+@@ -441,6 +453,7 @@ public class LightsService extends SystemService {
+         }
+ 
+         private HwLight mHwLight;
++        private final int mRawBacklightMax;
+         private int mColor;
+         private int mMode;
+         private int mOnMS;
+-- 
+2.43.0
+

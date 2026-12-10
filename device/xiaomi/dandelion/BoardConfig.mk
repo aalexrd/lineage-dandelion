@@ -113,7 +113,8 @@ TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 # (Verified with secilc against vendor/etc/selinux/vendor_sepolicy.cil.)
 TARGET_HAS_FUSEBLK_SEPOLICY_ON_VENDOR := true
 
-# VNDK: the official vendor is VNDK 30 (Android 11)
+# VNDK: the platform builds its own (v31); the official vendor's v30 is added
+# with PRODUCT_EXTRA_VNDK_VERSIONS in device.mk.
 BOARD_VNDK_VERSION := current
 
 # Inherit the proprietary files

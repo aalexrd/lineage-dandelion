@@ -1,0 +1,9 @@
+# Copyright (C) 2026 The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+# The official bootloader always passes console=ttyS0, so debuggable builds
+# start init's serial console shell and Android shows a persistent "serial
+# console enabled" notification. Nothing is attached to the UART on a retail
+# phone; stop the shell as soon as it starts. adb shell is unaffected.
+on property:init.svc.console=running
+    stop console
