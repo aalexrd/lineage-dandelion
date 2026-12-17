@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project name="aalexrd/lineage-dandelion"
+           path="device/xiaomi/dandelion"
+           remote="github"
+           revision="lineage-19.1" />
+</manifest>
