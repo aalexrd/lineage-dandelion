@@ -32,7 +32,6 @@ jobs:
         with:
           ref: ${{ inputs.source_branch }}
           fetch-depth: 1
-          lfs: true
 
       - name: Install build dependencies
         run: |
