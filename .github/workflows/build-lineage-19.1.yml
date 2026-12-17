@@ -1,0 +1,122 @@
+name: Build LineageOS 19.1 for dandelion
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: LineageOS device tree branch to build
+        required: true
+        type: choice
+        options:
+          - lineage-19.1
+        default: lineage-19.1
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dandelion-lineage-19.1-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Android source plus build output needs substantially more disk than a
+    # standard GitHub-hosted runner provides. Use the workstation's ephemeral
+    # runner labeled dandelion-builder.
+    runs-on: [self-hosted, Linux, X64, dandelion-builder]
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out device tree and build scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_branch }}
+          fetch-depth: 1
+          lfs: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32readline-dev \
+            lib32z1-dev liblz4-tool libncurses-dev libsdl1.2-dev libssl-dev \
+            libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
+            zip zlib1g-dev python-is-python3 python3 python3-pip python3-venv \
+            openjdk-11-jdk-headless device-tree-compiler e2fsprogs
+          sudo install -m 0755 /usr/bin/git-lfs /usr/local/bin/git-lfs
+          git lfs install
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo \
+            -o /tmp/repo
+          sudo install -m 0755 /tmp/repo /usr/local/bin/repo
+
+      - name: Sync LineageOS 19.1 source
+        env:
+          SOURCE_DIR: ${{ runner.temp }}/lineage-19.1
+        run: |
+          mkdir -p "$SOURCE_DIR"
+          cd "$SOURCE_DIR"
+          repo init -u https://github.com/LineageOS/android.git \
+            -b lineage-19.1 --git-lfs --depth=1
+          repo sync -c --no-clone-bundle --no-tags -j2
+
+      - name: Download and verify required MIUI vendor firmware
+        env:
+          SOURCE_DIR: ${{ runner.temp }}/lineage-19.1
+          MIUI_ZIP: ${{ runner.temp }}/miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_e004d17bcd_11.0.zip
+        run: |
+          curl -fL --retry 5 --retry-delay 5 \
+            https://cdnorg.d.miui.com/V12.5.16.0.RCZMIXM/miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_e004d17bcd_11.0.zip \
+            -o "$MIUI_ZIP"
+          echo 'e004d17bcd31d56b32b9e3c55f2f35d8  '"$MIUI_ZIP" | md5sum --check --status
+
+      - name: Build and check ROM
+        env:
+          BUILD_JOBS: 2
+          KEYS: ${{ runner.temp }}/no-private-signing-keys
+          SECURE_ADB: 1
+          SOURCE_DIR: ${{ runner.temp }}/lineage-19.1
+          MIUI_ZIP: ${{ runner.temp }}/miui_DANDELIONC3L2Global_V12.5.16.0.RCZMIXM_e004d17bcd_11.0.zip
+        run: |
+          cd "$SOURCE_DIR"
+          bash "$GITHUB_WORKSPACE/build.sh" "$MIUI_ZIP"
+
+      - name: Collect install files and checksums
+        id: package
+        env:
+          SOURCE_DIR: ${{ runner.temp }}/lineage-19.1
+          STAGING: ${{ runner.temp }}/dandelion-release
+        run: |
+          set -euo pipefail
+          product="$SOURCE_DIR/out/target/product/dandelion"
+          mkdir -p "$STAGING"
+          rom_zip=$(find "$product" -maxdepth 1 -type f \
+            -name 'lineage-19.1-*-UNOFFICIAL-dandelion.zip' -print -quit)
+          test -n "$rom_zip"
+          cp "$rom_zip" "$STAGING/"
+          for image in boot.img dtbo.img recovery.img vbmeta.img; do
+            test -s "$product/$image"
+            cp "$product/$image" "$STAGING/$image"
+          done
+          (cd "$STAGING" && sha256sum *.img *.zip > SHA256SUMS)
+          echo "tag=v19.1-dandelion-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "staging=$STAGING" >> "$GITHUB_OUTPUT"
+
+      - name: Publish ROM ZIP and matching fastboot images
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LineageOS 19.1 UNOFFICIAL dandelion (run ${{ github.run_number }})
+          tag_name: ${{ steps.package.outputs.tag }}
+          target_commitish: ${{ inputs.source_branch }}
+          prerelease: true
+          make_latest: false
+          body: |
+            Automated LineageOS 19.1 (Android 12L) build for Xiaomi Redmi 10A (`dandelion`).
+
+            The OTA ZIP and boot, dtbo, recovery, and vbmeta images were built together by this workflow. They use the public AOSP test keys; this build is not signed with private release keys.
+
+            The phone must retain the MIUI V12.5.16.0.RCZMIXM Android 11 vendor. Follow the install steps in the [19.1 branch README](https://github.com/aalexrd/lineage-dandelion/blob/lineage-19.1/README.md). Formatting data erases user data.
+          files: ${{ steps.package.outputs.staging }}/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
