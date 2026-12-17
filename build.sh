@@ -39,7 +39,8 @@ device/xiaomi/dandelion/extract-files.sh "$DUMP"
 # 4. Build (lunch, not breakfast: nothing is fetched by roomservice)
 source build/envsetup.sh
 lunch lineage_dandelion-userdebug
-mka bacon -j"$(nproc)"
+BUILD_JOBS="${BUILD_JOBS:-$(nproc)}"
+mka bacon -j"$BUILD_JOBS"
 
 # 5. Boot-critical check: platform policy must compile with the official vendor policy
 device/xiaomi/dandelion/check-sepolicy.sh "$DUMP/vendor"
