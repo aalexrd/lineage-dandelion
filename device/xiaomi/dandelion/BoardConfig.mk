@@ -55,9 +55,9 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 # Official cmdline is "bootopt=64S3,32N2,64N2"; the build appends buildvariant.
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 # Bring-up aids (temporary): fall back to recovery if init fails, and keep
-# SELinux permissive until the first boot is debugged.
+# Keep SELinux enforcing on boot.
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE += androidboot.selinux=enforcing
 # The MIUI 4.19 kernel panics when Android 11's lmkd/cgroup setup uses PSI and
 # memcg kernel-memory accounting, which MIUI itself never enables.
 # (Same options as used by other ports for this SoC family.)
@@ -74,6 +74,16 @@ BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_USES_METADATA_PARTITION := true
 
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
+# Keep room for recovery-installed add-ons on vanilla builds. Match the
+# established blossom/dandelion LineageOS system/product reservations and
+# leave ext4 inode capacity for files added after the ROM is built. The OTA
+# resizes these partitions within the existing MIUI super group.
+ifneq ($(WITH_GMS),true)
+BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := -1
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 1752350720
+BOARD_PRODUCTIMAGE_EXTFS_INODE_COUNT := -1
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 614400000
+endif
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
 BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
